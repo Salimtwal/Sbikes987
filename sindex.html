@@ -1,0 +1,3189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>S-eBikes Dashboard</title>
+    <style>
+        :root {
+            --bg-surface: #f8fafc;
+            --card-bg: #ffffff;
+            --text-primary: #0f172a;
+            --text-secondary: #64748b;
+            --border-color: #e2e8f0;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --success-bg: #dcfce7;
+            --success-text: #15803d;
+            --warning-bg: #fef3c7;
+            --warning-text: #b45309;
+            --danger: #ef4444;
+            --danger-hover: #dc2626;
+            --danger-light: #fef2f2;
+            --danger-light-text: #991b1b;
+            --radius-lg: 16px;
+            --radius-md: 10px;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.07), 0 2px 4px -2px rgba(0,0,0,0.05);
+            --shadow-lg: 0 10px 25px -5px rgba(0,0,0,0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-surface);
+            color: var(--text-primary);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 24px;
+        }
+
+        .main-container {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-lg);
+            padding: 40px;
+            width: 100%;
+            max-width: 1100px;
+            min-height: 680px;
+            position: relative;
+        }
+
+        .screen {
+            display: none;
+            animation: fadeIn 0.25s ease-in-out;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- DASHBOARD --- */
+        .app-header {
+            margin-bottom: 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .app-header h1 {
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: var(--text-primary);
+        }
+
+        .page-badge {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            background: #f1f5f9;
+            padding: 4px 10px;
+            border-radius: 20px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        .button-box {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 16px;
+            color: var(--text-primary);
+            cursor: pointer;
+            box-shadow: var(--shadow-sm);
+            transition: all 0.2s ease;
+        }
+
+        .button-box:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+            box-shadow: var(--shadow-md);
+            transform: translateY(-2px);
+        }
+
+        /* --- BIKES & PROFILES GRIDS --- */
+        .screen-title {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 24px;
+            color: var(--text-primary);
+        }
+
+        .section-subtitle {
+            font-size: 15px;
+            font-weight: 700;
+            margin: 20px 0 12px 0;
+            color: var(--text-primary);
+        }
+
+        .bikes-grid, .profiles-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        .bike-card, .profile-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: var(--shadow-sm);
+            transition: box-shadow 0.2s ease;
+        }
+
+        .bike-card:hover, .profile-card:hover {
+            box-shadow: var(--shadow-md);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 16px;
+        }
+
+        .bike-id, .profile-name {
+            font-weight: 700;
+            font-size: 18px;
+            color: var(--text-primary);
+        }
+
+        .bike-model, .profile-sub {
+            font-size: 13px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .badge-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .status-badge {
+            border: none;
+            border-radius: 20px;
+            padding: 5px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            background-color: #f1f5f9;
+            color: var(--text-secondary);
+        }
+
+        .status-badge.rent-now {
+            background-color: var(--success-bg);
+            color: var(--success-text);
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .status-badge.rent-now:hover {
+            background-color: #bbf7d0;
+        }
+
+        .status-badge.maintenance {
+            background-color: var(--warning-bg);
+            color: var(--warning-text);
+            cursor: pointer;
+        }
+
+        .btn-modify-rent {
+            border: none;
+            border-radius: 20px;
+            padding: 5px 10px;
+            font-size: 12px;
+            font-weight: 600;
+            background-color: #eff6ff;
+            color: #1d4ed8;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .btn-modify-rent:hover {
+            opacity: 0.85;
+        }
+
+        .btn-end-rent {
+            border: none;
+            border-radius: 20px;
+            padding: 5px 10px;
+            font-size: 12px;
+            font-weight: 600;
+            background-color: var(--danger-light);
+            color: var(--danger-light-text);
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .btn-end-rent:hover {
+            opacity: 0.85;
+        }
+
+        .picture-box {
+            background-color: #f8fafc;
+            border: 1px dashed var(--border-color);
+            border-radius: var(--radius-md);
+            height: 110px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 16px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .picture-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .bike-details, .profile-details {
+            font-size: 13px;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            flex-grow: 1;
+            color: var(--text-secondary);
+        }
+
+        .bike-details p strong, .profile-details p strong {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .bike-details a {
+            color: var(--primary);
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .bike-details a:hover {
+            text-decoration: underline;
+        }
+
+        .card-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-action {
+            flex: 1;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 9px 12px;
+            font-weight: 600;
+            font-size: 13px;
+            background: var(--card-bg);
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-action:hover {
+            background-color: #f8fafc;
+            border-color: #cbd5e1;
+        }
+
+        .btn-action.active-maint {
+            background-color: var(--warning-bg);
+            color: var(--warning-text);
+            border-color: #fcd34d;
+        }
+
+        .btn-remove-card {
+            border: 1px solid transparent;
+            border-radius: var(--radius-md);
+            padding: 9px 12px;
+            font-weight: 600;
+            font-size: 13px;
+            background-color: var(--danger-light);
+            color: var(--danger-light-text);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-remove-card:hover {
+            background-color: #fee2e2;
+        }
+
+        /* --- REVENUE DASHBOARD --- */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .metric-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .metric-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .metric-value {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .table-container {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            overflow-x: auto;
+            margin-bottom: 24px;
+        }
+
+        .revenue-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        .revenue-table th {
+            background-color: #f8fafc;
+            padding: 12px 16px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            border-bottom: 1px solid var(--border-color);
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .revenue-table td {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-primary);
+        }
+
+        .revenue-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .btn-remove-row {
+            background: transparent;
+            border: none;
+            color: #94a3b8;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            padding: 2px 8px;
+            border-radius: 4px;
+            line-height: 1;
+            transition: all 0.15s ease;
+        }
+
+        .btn-remove-row:hover {
+            color: var(--danger);
+            background-color: var(--danger-light);
+        }
+
+        .expected-rev-cell {
+            color: var(--primary);
+            font-weight: 700;
+        }
+
+        .status-pill {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-pill.rented {
+            background-color: var(--success-bg);
+            color: var(--success-text);
+        }
+
+        .status-pill.available {
+            background-color: #f1f5f9;
+            color: var(--text-secondary);
+        }
+
+        .status-pill.maintenance {
+            background-color: var(--warning-bg);
+            color: var(--warning-text);
+        }
+
+        .status-pill.completed {
+            background-color: #e2e8f0;
+            color: #475569;
+        }
+
+        .footer-nav {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 24px;
+        }
+
+        .btn-back {
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 10px 24px;
+            font-size: 14px;
+            font-weight: 600;
+            background: var(--card-bg);
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-back:hover {
+            background-color: #f8fafc;
+        }
+
+        /* --- FORM LAYOUTS & INPUTS --- */
+        .form-container {
+            max-width: 480px;
+            margin: 0 auto;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 12px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+        }
+
+        .form-group label {
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: var(--text-primary);
+        }
+
+        .form-group input, .form-group select, .form-group textarea {
+            border: 1px solid var(--border-color);
+            padding: 10px 14px;
+            border-radius: var(--radius-md);
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            color: var(--text-primary);
+            background-color: #fff;
+        }
+
+        .form-group input[type="file"] {
+            padding: 8px;
+            cursor: pointer;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+            font-family: inherit;
+        }
+
+        .form-group input[type="date"] {
+            cursor: pointer;
+        }
+
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        /* --- MODAL STYLES --- */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.4);
+            backdrop-filter: blur(4px);
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            animation: fadeIn 0.2s ease-out;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--card-bg);
+            border-radius: var(--radius-lg);
+            padding: 32px;
+            width: 90%;
+            max-width: 460px;
+            box-shadow: var(--shadow-lg);
+            border: 1px solid var(--border-color);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-title {
+            font-weight: 700;
+            font-size: 18px;
+            margin-bottom: 16px;
+            color: var(--text-primary);
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        .btn-submit {
+            border: none;
+            border-radius: var(--radius-md);
+            padding: 10px 20px;
+            font-weight: 600;
+            font-size: 14px;
+            background: var(--primary);
+            color: white;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .btn-submit:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .btn-warning-submit {
+            border: none;
+            border-radius: var(--radius-md);
+            padding: 10px 20px;
+            font-weight: 600;
+            font-size: 14px;
+            background: #d97706;
+            color: white;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .btn-warning-submit:hover {
+            background-color: #b45309;
+        }
+
+        .btn-cancel {
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 10px 20px;
+            font-weight: 600;
+            font-size: 14px;
+            background: var(--card-bg);
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-cancel:hover {
+            background-color: #f8fafc;
+            color: var(--text-primary);
+        }
+
+        .btn-danger-confirm {
+            border: none;
+            border-radius: var(--radius-md);
+            padding: 10px 20px;
+            font-weight: 600;
+            font-size: 14px;
+            background: var(--danger);
+            color: white;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .btn-danger-confirm:hover {
+            background-color: var(--danger-hover);
+        }
+
+        .maint-info-box {
+            background-color: #fffbeb;
+            border: 1px solid #fde68a;
+            border-radius: var(--radius-md);
+            padding: 16px;
+            margin-bottom: 16px;
+            font-size: 13px;
+            color: #92400e;
+        }
+
+        .maint-info-box p {
+            margin-bottom: 6px;
+        }
+
+        .maint-info-box p:last-child {
+            margin-bottom: 0;
+        }
+
+
+        /* =========================================================
+           RESPONSIVE / MOBILE REDESIGN
+           Keeps the existing functionality while making the UI
+           comfortable on phones, tablets and desktop screens.
+           ========================================================= */
+        html { -webkit-text-size-adjust: 100%; }
+        body { overflow-x: hidden; }
+        button, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+        button, .button-box, .status-badge, .btn-action, .btn-remove-card,
+        .btn-remove-row, .btn-back, .btn-submit, .btn-cancel, .btn-warning-submit,
+        .btn-danger-confirm { touch-action: manipulation; }
+
+        .button-box {
+            position: relative;
+            min-height: 104px;
+            padding: 18px;
+            text-align: center;
+            overflow: hidden;
+            background: linear-gradient(145deg, #ffffff, #f8fafc);
+        }
+        .button-box::after {
+            content: '›';
+            position: absolute;
+            right: 16px;
+            bottom: 10px;
+            font-size: 22px;
+            line-height: 1;
+            color: #94a3b8;
+            transition: transform .2s ease, color .2s ease;
+        }
+        .button-box:hover::after { transform: translateX(3px); color: var(--primary); }
+        .button-box:active { transform: scale(.985); }
+
+        .screen-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .screen-title::before {
+            content: '';
+            width: 4px;
+            height: 22px;
+            border-radius: 99px;
+            background: var(--primary);
+            flex: 0 0 auto;
+        }
+
+        .metric-card {
+            min-width: 0;
+            overflow: hidden;
+        }
+        .metric-value {
+            overflow-wrap: anywhere;
+        }
+
+        /* Make wide financial tables scroll cleanly without breaking the page. */
+        .table-container {
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: thin;
+        }
+        .table-container::-webkit-scrollbar { height: 6px; }
+        .table-container::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 99px;
+        }
+
+        /* Tablet */
+        @media (max-width: 800px) {
+            body {
+                display: block;
+                min-height: 100vh;
+                padding: 12px;
+            }
+            .main-container {
+                min-height: calc(100vh - 24px);
+                max-width: none;
+                padding: 24px;
+                border-radius: 18px;
+            }
+            .app-header { margin-bottom: 24px; }
+            .grid-container { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+            .bikes-grid, .profiles-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+            .bike-card, .profile-card { padding: 16px; }
+            .form-container { max-width: 100%; }
+        }
+
+        /* Phone */
+        @media (max-width: 560px) {
+            body {
+                padding: 0;
+                background: #f8fafc;
+            }
+            .main-container {
+                width: 100%;
+                min-height: 100vh;
+                padding: 16px;
+                border: 0;
+                border-radius: 0;
+                box-shadow: none;
+            }
+            .app-header {
+                position: sticky;
+                top: 0;
+                z-index: 20;
+                margin: -16px -16px 20px;
+                padding: 14px 16px;
+                background: rgba(255,255,255,.96);
+                border-bottom: 1px solid var(--border-color);
+                backdrop-filter: blur(12px);
+                -webkit-backdrop-filter: blur(12px);
+            }
+            .app-header h1 { font-size: 21px; }
+            .page-badge { font-size: 10px; padding: 5px 9px; }
+
+            .grid-container {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 10px;
+            }
+            .button-box {
+                min-height: 86px;
+                height: auto;
+                padding: 14px 22px 14px 10px;
+                font-size: 13px;
+                border-radius: 13px;
+                line-height: 1.25;
+            }
+            .button-box::after { right: 9px; bottom: 8px; font-size: 18px; }
+
+            .screen-title {
+                font-size: 19px;
+                margin-bottom: 18px;
+            }
+            .screen-title::before { height: 19px; width: 3px; }
+            .section-subtitle { font-size: 14px; margin-top: 18px; }
+
+            .bikes-grid, .profiles-grid {
+                grid-template-columns: 1fr;
+                gap: 12px;
+                margin-bottom: 20px;
+            }
+            .bike-card, .profile-card {
+                border-radius: 14px;
+                padding: 15px;
+            }
+            .card-header { margin-bottom: 13px; gap: 8px; }
+            .bike-id, .profile-name { font-size: 16px; }
+            .bike-model, .profile-sub { font-size: 12px; }
+            .badge-group { gap: 5px; }
+            .status-badge, .btn-modify-rent, .btn-end-rent {
+                padding: 6px 9px;
+                font-size: 11px;
+            }
+            .picture-box { height: 150px; margin-bottom: 13px; }
+            .bike-details, .profile-details { font-size: 12px; line-height: 1.55; margin-bottom: 15px; }
+            .card-actions { gap: 7px; flex-wrap: wrap; }
+            .btn-action, .btn-remove-card { min-height: 42px; padding: 10px 9px; font-size: 12px; }
+
+            .metrics-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 9px;
+                margin-bottom: 18px;
+            }
+            .metric-card {
+                border-radius: 13px;
+                padding: 13px;
+            }
+            .metric-label { font-size: 9px; line-height: 1.25; }
+            .metric-value { font-size: 16px; }
+
+            .table-container {
+                margin: 0 -2px 18px;
+                border-radius: 12px;
+            }
+            .revenue-table { font-size: 12px; min-width: 720px; }
+            .revenue-table th { padding: 10px 12px; font-size: 9px; }
+            .revenue-table td { padding: 10px 12px; }
+
+            .form-row {
+                flex-direction: column;
+                gap: 0;
+            }
+            .form-group { margin-bottom: 13px; }
+            .form-group label { font-size: 12px; margin-bottom: 5px; }
+            .form-group input, .form-group select, .form-group textarea {
+                width: 100%;
+                min-height: 44px;
+                padding: 10px 12px;
+                font-size: 16px; /* prevents iOS zoom */
+                border-radius: 10px;
+            }
+            .form-group textarea { min-height: 90px; }
+
+            .footer-nav {
+                position: sticky;
+                bottom: 0;
+                z-index: 10;
+                margin: 16px -16px -16px;
+                padding: 10px 16px;
+                background: rgba(255,255,255,.96);
+                border-top: 1px solid var(--border-color);
+                backdrop-filter: blur(12px);
+                -webkit-backdrop-filter: blur(12px);
+            }
+            .btn-back {
+                width: 100%;
+                min-height: 44px;
+                padding: 10px 18px;
+            }
+
+            .modal-overlay {
+                align-items: flex-end;
+                padding: 0;
+            }
+            .modal-content {
+                width: 100%;
+                max-width: none;
+                max-height: 92vh;
+                padding: 20px 16px calc(18px + env(safe-area-inset-bottom));
+                border-radius: 20px 20px 0 0;
+                border-left: 0;
+                border-right: 0;
+                border-bottom: 0;
+            }
+            .modal-title { font-size: 17px; margin-bottom: 14px; }
+            .modal-actions {
+                flex-direction: column-reverse;
+                gap: 8px;
+                margin-top: 18px;
+            }
+            .modal-actions button { width: 100%; min-height: 46px; }
+            #payment-method-initial-view { flex-direction: column !important; }
+            #payment-method-initial-view button { min-height: 48px; }
+            #card-payment-details-view > div:last-child { flex-direction: column !important; }
+            #card-payment-details-view button { width: 100%; min-height: 46px; }
+
+            /* Avoid cramped radio controls on small screens. */
+            #end-rent-modal label[style*="font-weight: normal"] {
+                display: block;
+                padding: 8px 0;
+            }
+            #custom-dates-container { flex-direction: column; }
+        }
+
+        /* Very small phones */
+        @media (max-width: 360px) {
+            .main-container { padding: 12px; }
+            .app-header { margin: -12px -12px 16px; padding: 12px; }
+            .grid-container { gap: 8px; }
+            .button-box { min-height: 78px; font-size: 12px; }
+            .metrics-grid { gap: 7px; }
+            .metric-card { padding: 11px; }
+            .metric-value { font-size: 14px; }
+            .footer-nav { margin-left: -12px; margin-right: -12px; padding-left: 12px; padding-right: 12px; }
+        }
+
+        /* Respect users who prefer reduced motion. */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: .01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: .01ms !important;
+                scroll-behavior: auto !important;
+            }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="main-container">
+        
+        <!-- Screen 1: Dashboard -->
+        <div id="screen-dashboard" class="screen active">
+            <div class="app-header">
+                <h1>S-eBikes</h1>
+                <span class="page-badge">Dashboard</span>
+            </div>
+
+            <div class="grid-container">
+                <div class="button-box" onclick="navigateTo('screen-bikes')">BIKES</div>
+                <div class="button-box" onclick="navigateTo('screen-profiles')">PROFILES</div>
+                <div class="button-box" onclick="navigateTo('screen-add-bike')">NEW BIKES</div>
+                <div class="button-box" onclick="navigateTo('screen-add-profile')">NEW PROFILE</div>
+                <div class="button-box" onclick="navigateTo('screen-maintenance')">MAINTENANCE</div>
+                <div class="button-box" onclick="navigateTo('screen-revenue')">REVENUE</div>
+                <div class="button-box" onclick="navigateTo('screen-history')">HISTORY</div>
+                <div class="button-box" onclick="navigateTo('screen-money')">MONEY TRACKING</div>
+                <div class="button-box" onclick="navigateTo('screen-invoices')">INVOICES</div>
+            </div>
+        </div>
+
+        <!-- Screen 2: Bikes Grid -->
+        <div id="screen-bikes" class="screen">
+            <div class="screen-title">Bikes List</div>
+
+            <div class="bikes-grid" id="bikes-grid-container">
+                <!-- Dynamic bike cards rendered via JS -->
+            </div>
+
+            <div class="footer-nav">
+                <button class="btn-back" onclick="navigateTo('screen-dashboard')">Back</button>
+            </div>
+        </div>
+
+        <!-- Screen 3: Add New Bike -->
+        <div id="screen-add-bike" class="screen">
+            <div class="screen-title">Add New Bike</div>
+            <div class="form-container">
+                <form id="add-bike-form" onsubmit="submitNewBike(event)">
+                    <div class="form-group">
+                        <label for="add-bike-id">Bike ID</label>
+                        <input type="text" id="add-bike-id" required placeholder="e.g. B-04">
+                    </div>
+                    <div class="form-group">
+                        <label for="add-bike-model">Bike Model</label>
+                        <input type="text" id="add-bike-model" required placeholder="e.g. DUTTOS C29K">
+                    </div>
+                    <div class="form-group">
+                        <label for="add-bike-picture">Bike Picture</label>
+                        <input type="file" id="add-bike-picture" accept="image/*">
+                    </div>
+                    <div class="form-group">
+                        <label for="add-bike-buying-price">Buying Price</label>
+                        <input type="text" id="add-bike-buying-price" required placeholder="e.g. 250,000">
+                    </div>
+                    <div class="form-group">
+                        <label for="add-bike-rent">Original Rent Price</label>
+                        <input type="text" id="add-bike-rent" required value="40,000">
+                    </div>
+                    <div class="form-group">
+                        <label for="add-bike-deposit">Deposit Price</label>
+                        <input type="text" id="add-bike-deposit" required value="20,000">
+                    </div>
+                    <div class="form-group">
+                        <label for="add-bike-mileage">Mileage</label>
+                        <input type="text" id="add-bike-mileage" required placeholder="e.g. 0km">
+                    </div>
+                    <div class="form-group">
+                        <label for="add-bike-date">Buying Date</label>
+                        <input type="date" id="add-bike-date" required>
+                    </div>
+
+                    <div class="modal-actions" style="margin-top: 28px;">
+                        <button type="button" class="btn-cancel" onclick="navigateTo('screen-dashboard')">Cancel</button>
+                        <button type="submit" class="btn-submit">Save Bike</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Screen 4: Customer Profiles -->
+        <div id="screen-profiles" class="screen">
+            <div class="screen-title">Customer Profiles</div>
+
+            <div class="profiles-grid" id="profiles-grid-container">
+                <!-- Dynamic profile cards rendered via JS -->
+            </div>
+
+            <div class="footer-nav">
+                <button class="btn-back" onclick="navigateTo('screen-dashboard')">Back</button>
+            </div>
+        </div>
+
+        <!-- Screen 5: Add New Profile -->
+        <div id="screen-add-profile" class="screen">
+            <div class="screen-title">Add New Profile</div>
+            <div class="form-container">
+                <form id="add-profile-form" onsubmit="submitNewProfile(event)">
+                    <div class="form-group">
+                        <label for="profile-name">Full Name</label>
+                        <input type="text" id="profile-name" required placeholder="e.g. John Doe">
+                    </div>
+                    <div class="form-group">
+                        <label for="profile-resId">Res. ID / Passport</label>
+                        <input type="text" id="profile-resId" required placeholder="e.g. A12345678">
+                    </div>
+                    <div class="form-group">
+                        <label for="profile-phone">Phone Number</label>
+                        <input type="tel" id="profile-phone" required placeholder="e.g. +123456789">
+                    </div>
+                    <div class="form-group">
+                        <label for="profile-email">Email Address</label>
+                        <input type="email" id="profile-email" required placeholder="e.g. john@example.com">
+                    </div>
+                    <div class="form-group">
+                        <label for="profile-address">Address</label>
+                        <input type="text" id="profile-address" required placeholder="e.g. 123 Main Street, City">
+                    </div>
+                    <div class="form-group">
+                        <label for="profile-taxNumber">Tax Number</label>
+                        <input type="text" id="profile-taxNumber" required placeholder="e.g. TR-12345678">
+                    </div>
+                    <div class="form-group">
+                        <label for="profile-bankAccount">Bank Account Number</label>
+                        <input type="text" id="profile-bankAccount" placeholder="e.g. HU29 1177 3023 0000 0000 0000">
+                    </div>
+
+                    <div class="modal-actions" style="margin-top: 28px;">
+                        <button type="button" class="btn-cancel" onclick="navigateTo('screen-dashboard')">Cancel</button>
+                        <button type="submit" class="btn-submit">Save Profile</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Screen 6: Maintenance Dashboard -->
+        <div id="screen-maintenance" class="screen">
+            <div class="screen-title">Bikes Under Maintenance</div>
+
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <span class="metric-label">Bikes in Maintenance</span>
+                    <span class="metric-value" id="metric-maint-count">0</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Total Est. Maintenance Cost</span>
+                    <span class="metric-value" id="metric-maint-total-cost">0</span>
+                </div>
+            </div>
+
+            <div class="bikes-grid" id="maintenance-grid-container">
+                <!-- Dynamic maintenance cards rendered via JS -->
+            </div>
+
+            <div class="footer-nav">
+                <button class="btn-back" onclick="navigateTo('screen-dashboard')">Back</button>
+            </div>
+        </div>
+
+        <!-- Screen 7: Revenue & Renting Dashboard -->
+        <div id="screen-revenue" class="screen">
+            <div class="screen-title">Financial Overview</div>
+
+            <!-- Overview Metrics -->
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <span class="metric-label">Active Rentals</span>
+                    <span class="metric-value" id="metric-active-rentals">0</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Gross Revenue</span>
+                    <span class="metric-value" id="metric-total-expected-revenue">0</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Bike Purchase Costs</span>
+                    <span class="metric-value" id="metric-total-purchase-cost" style="color: var(--danger);">0</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Maintenance Costs</span>
+                    <span class="metric-value" id="metric-revenue-maint-cost" style="color: var(--danger);">0</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Net Profit / Loss</span>
+                    <span class="metric-value" id="metric-net-revenue">0</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Total Deposits Held</span>
+                    <span class="metric-value" id="metric-total-deposits">0</span>
+                </div>
+            </div>
+
+            <!-- Rental Income Table -->
+            <div class="section-subtitle">Rental Income Breakdown</div>
+            <div class="table-container">
+                <table class="revenue-table">
+                    <thead>
+                        <tr>
+                            <th>Bike ID</th>
+                            <th>Model</th>
+                            <th>Status</th>
+                            <th>Renting Period</th>
+                            <th>Duration</th>
+                            <th>Monthly Rent</th>
+                            <th>Revenue Earned</th>
+                            <th>Deposit</th>
+                        </tr>
+                    </thead>
+                    <tbody id="revenue-table-body">
+                        <!-- Dynamic rows populated via JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Completed Rentals Table -->
+            <div class="section-subtitle">Completed Rentals History</div>
+            <div class="table-container">
+                <table class="revenue-table">
+                    <thead>
+                        <tr>
+                            <th>Bike ID</th>
+                            <th>Model</th>
+                            <th>Customer Name</th>
+                            <th>Renting Period</th>
+                            <th>Duration</th>
+                            <th>Monthly Rent</th>
+                            <th>Revenue Earned</th>
+                            <th>Deposit Status</th>
+                            <th style="width: 40px; text-align: center;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="completed-rentals-table-body">
+                        <!-- Dynamic completed rental rows populated via JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Maintenance Expenses Table -->
+            <div class="section-subtitle">Maintenance Expenses Breakdown</div>
+            <div class="table-container">
+                <table class="revenue-table">
+                    <thead>
+                        <tr>
+                            <th>Bike ID</th>
+                            <th>Issue / Service Description</th>
+                            <th>Date Logged</th>
+                            <th>Status</th>
+                            <th>Maintenance Cost</th>
+                            <th style="width: 40px; text-align: center;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="maintenance-table-body">
+                        <!-- Dynamic maintenance rows populated via JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Bike Purchases Table -->
+            <div class="section-subtitle">Bike Acquisition Costs</div>
+            <div class="table-container">
+                <table class="revenue-table">
+                    <thead>
+                        <tr>
+                            <th>Bike ID</th>
+                            <th>Model</th>
+                            <th>Buying Date</th>
+                            <th>Buying Price</th>
+                            <th style="width: 40px; text-align: center;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bike-purchases-table-body">
+                        <!-- Dynamic bike purchase rows populated via JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="footer-nav">
+                <button class="btn-back" onclick="navigateTo('screen-dashboard')">Back</button>
+            </div>
+        </div>
+
+        <!-- Screen 8: Rental History & Contracts -->
+        <div id="screen-history" class="screen">
+            <div class="screen-title">Rental History & Contracts</div>
+
+            <div class="bikes-grid" id="history-grid-container">
+                <!-- Dynamic history cards populated via JS -->
+            </div>
+
+            <div class="footer-nav">
+                <button class="btn-back" onclick="navigateTo('screen-dashboard')">Back</button>
+            </div>
+        </div>
+
+        <!-- Screen 9: Money Tracking -->
+        <div id="screen-money" class="screen">
+            <div class="screen-title">Monthly Money Tracking</div>
+
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <span class="metric-label">Total Money Received</span>
+                    <span class="metric-value" id="metric-money-received" style="color: var(--success-text);">0</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Total Pending Payments</span>
+                    <span class="metric-value" id="metric-money-pending" style="color: var(--warning-text);">0</span>
+                </div>
+            </div>
+
+            <div class="section-subtitle">Active Rental Monthly Installments</div>
+            <div class="table-container">
+                <table class="revenue-table">
+                    <thead>
+                        <tr>
+                            <th>Bike ID</th>
+                            <th>Customer Name</th>
+                            <th>Billing Month</th>
+                            <th>Amount Due</th>
+                            <th>Status</th>
+                            <th style="text-align: center;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="money-tracking-table-body">
+                        <!-- Dynamic monthly payment rows populated via JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="footer-nav">
+                <button class="btn-back" onclick="navigateTo('screen-dashboard')">Back</button>
+            </div>
+        </div>
+
+        <!-- Screen 10: Invoices -->
+        <div id="screen-invoices" class="screen">
+            <div class="screen-title">Invoices (Received Payments)</div>
+
+            <div class="table-container">
+                <table class="revenue-table">
+                    <thead>
+                        <tr>
+                            <th>Invoice ID</th>
+                            <th>Customer Name</th>
+                            <th>Billing Month</th>
+                            <th>Bike ID</th>
+                            <th>Amount</th>
+                            <th>Payment Method</th>
+                            <th>Date Received</th>
+                            <th style="width: 40px; text-align: center;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="invoices-table-body">
+                        <!-- Dynamic invoices populated via JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="footer-nav">
+                <button class="btn-back" onclick="navigateTo('screen-dashboard')">Back</button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Rental Form Modal -->
+    <div id="rent-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-title">Rent Bike <span id="modal-bike-id">B-03</span></div>
+            <form id="rent-form" onsubmit="submitRental(event)">
+                <div class="form-group">
+                    <label for="select-profile-option">Quick Select Profile (Optional)</label>
+                    <select id="select-profile-option" onchange="autoFillRentalProfile(this.value)">
+                        <option value="">-- Choose Existing Profile --</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="fullname">Full Name</label>
+                    <input type="text" id="fullname" required placeholder="John Doe">
+                </div>
+                <div class="form-group">
+                    <label for="resId">Res. ID / Passport</label>
+                    <input type="text" id="resId" required placeholder="A12345678">
+                </div>
+                <div class="form-group">
+                    <label for="phone">Phone Number</label>
+                    <input type="tel" id="phone" required placeholder="+123456789">
+                </div>
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" required placeholder="john@example.com">
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="start-date">Start Date</label>
+                        <input type="date" id="start-date" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="end-date">End Date</label>
+                        <input type="date" id="end-date" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="monthlyPrice">Monthly Rent Price</label>
+                    <input type="text" id="monthlyPrice" required value="40,000">
+                </div>
+                <div class="form-group">
+                    <label for="deposit">Deposit Price</label>
+                    <input type="text" id="deposit" required value="20,000">
+                </div>
+
+                <!-- Contract Upload Field -->
+                <div class="form-group">
+                    <label for="rent-contract-file">Upload Rental Contract (PDF/Image)</label>
+                    <input type="file" id="rent-contract-file" accept=".pdf,image/*">
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn-cancel" onclick="closeRentModal()">Cancel</button>
+                    <button type="submit" class="btn-submit">Confirm Rental</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modify Rental Dates Modal -->
+    <div id="modify-rent-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-title">Modify Rental Dates — <span id="modify-modal-bike-id">B-01</span></div>
+            <form id="modify-rent-form" onsubmit="confirmModifyRental(event)">
+                <div class="maint-info-box" style="background-color: #eff6ff; border-color: #bfdbfe; color: #1e40af; margin-bottom: 16px;">
+                    <p><strong>Customer:</strong> <span id="modify-customer-name">--</span></p>
+                    <p><strong>Current Period:</strong> <span id="modify-current-period">--</span></p>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="modify-new-start-date">Start Date</label>
+                        <input type="date" id="modify-new-start-date" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="modify-new-end-date">End Date</label>
+                        <input type="date" id="modify-new-end-date" required>
+                    </div>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn-cancel" onclick="closeModifyDatesModal()">Cancel</button>
+                    <button type="submit" class="btn-submit">Save New Dates</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- End Rent Confirmation Modal -->
+    <div id="end-rent-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-title">End Rental — <span id="end-rent-modal-bike-id">B-01</span></div>
+            <form id="end-rent-form" onsubmit="confirmEndRental(event)">
+                <div class="maint-info-box" style="background-color: #f0f9ff; border-color: #bae6fd; color: #0369a1; margin-bottom: 16px;">
+                    <p><strong>Customer:</strong> <span id="end-rent-customer-name">--</span></p>
+                    <p><strong>Scheduled Period:</strong> <span id="end-rent-scheduled-period">--</span></p>
+                </div>
+
+                <div class="form-group">
+                    <label>Did the customer complete the full scheduled period?</label>
+                    <div style="display: flex; gap: 16px; margin-top: 6px;">
+                        <label style="font-weight: normal; cursor: pointer;">
+                            <input type="radio" name="fullPeriodRadio" value="yes" checked onchange="toggleEndRentDateInputs(true)"> Yes (Full Period)
+                        </label>
+                        <label style="font-weight: normal; cursor: pointer;">
+                            <input type="radio" name="fullPeriodRadio" value="no" onchange="toggleEndRentDateInputs(false)"> No (Custom Dates)
+                        </label>
+                    </div>
+                </div>
+
+                <div id="custom-dates-container" style="display: none;" class="form-row">
+                    <div class="form-group">
+                        <label for="actual-start-date">Actual Start Date</label>
+                        <input type="date" id="actual-start-date" required onchange="recalculateEndRentRevenuePreview()">
+                    </div>
+                    <div class="form-group">
+                        <label for="actual-end-date">Actual End Date</label>
+                        <input type="date" id="actual-end-date" required onchange="recalculateEndRentRevenuePreview()">
+                    </div>
+                </div>
+
+                <div style="background-color: #f8fafc; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 12px; margin-top: 12px;">
+                    <p style="font-size: 13px; color: var(--text-secondary);">Calculated Duration: <strong id="end-rent-calc-duration" style="color: var(--text-primary);">--</strong></p>
+                    <p style="font-size: 13px; color: var(--text-secondary); margin-top: 4px;">Calculated Revenue: <strong id="end-rent-calc-revenue" style="color: var(--primary);">--</strong></p>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn-cancel" onclick="closeEndRentModal()">Cancel</button>
+                    <button type="submit" class="btn-danger-confirm">Complete & End Rental</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Maintenance Modal -->
+    <div id="maintenance-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-title">Maintenance — <span id="maint-modal-bike-id">B-01</span></div>
+            
+            <form id="maint-form" onsubmit="submitMaintenance(event)">
+                <div class="form-group">
+                    <label for="maint-issue">Issue / Maintenance Service</label>
+                    <textarea id="maint-issue" required placeholder="e.g. Brake adjustment, Chain replacement, Tire repair"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="maint-cost">Estimated Cost</label>
+                    <input type="text" id="maint-cost" required placeholder="e.g. 5,000" value="0">
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn-cancel" onclick="closeMaintenanceModal()">Cancel</button>
+                    <button type="submit" class="btn-warning-submit">Start Maintenance</button>
+                </div>
+            </form>
+
+            <div id="maint-active-view" style="display: none;">
+                <div class="maint-info-box">
+                    <p><strong>Status:</strong> Currently Under Maintenance</p>
+                    <p><strong>Issue:</strong> <span id="view-maint-issue">--</span></p>
+                    <p><strong>Estimated Cost:</strong> <span id="view-maint-cost">--</span></p>
+                    <p><strong>Logged On:</strong> <span id="view-maint-date">--</span></p>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-cancel" onclick="closeMaintenanceModal()">Close</button>
+                    <button type="button" class="btn-submit" onclick="completeMaintenance()">Complete Maintenance</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="remove-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-title">Remove Bike</div>
+            <p style="font-size: 14px; color: var(--text-secondary); margin-bottom: 8px;">
+                Are you sure you want to remove bike <strong id="remove-bike-id" style="color: var(--text-primary);">B-01</strong> from the inventory? This action cannot be undone.
+            </p>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" onclick="closeRemoveModal()">Cancel</button>
+                <button type="button" class="btn-danger-confirm" onclick="confirmRemoveBike()">Delete Bike</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Profile Confirmation Modal -->
+    <div id="remove-profile-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-title">Remove Profile</div>
+            <p style="font-size: 14px; color: var(--text-secondary); margin-bottom: 8px;">
+                Are you sure you want to remove profile <strong id="remove-profile-name" style="color: var(--text-primary);">Ahmed</strong>?
+            </p>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" onclick="closeRemoveProfileModal()">Cancel</button>
+                <button type="button" class="btn-danger-confirm" onclick="confirmRemoveProfile()">Delete Profile</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payment Method Selection Modal -->
+    <div id="payment-method-modal" class="modal-overlay">
+        <div class="modal-content" style="max-width: 420px;">
+            <div class="modal-title">Select Payment Method</div>
+            <p style="font-size: 14px; color: var(--text-secondary); margin-bottom: 20px;">
+                Choose how the payment for <strong id="payment-modal-info" style="color: var(--text-primary);">—</strong> was received:
+            </p>
+            <div id="payment-method-initial-view" style="display: flex; gap: 12px; margin-bottom: 20px;">
+                <button type="button" class="btn-submit" style="background-color: #10b981; flex: 1;" onclick="selectPaymentType('Cash')">Cash</button>
+                <button type="button" class="btn-submit" style="background-color: #3b82f6; flex: 1;" onclick="selectPaymentType('Card')">Card</button>
+            </div>
+
+            <!-- Card Bank Account Input View -->
+            <div id="card-payment-details-view" style="display: none; margin-bottom: 20px;">
+                <div class="form-group" style="margin-bottom: 14px;">
+                    <label for="card-bank-source">Bank Account Source</label>
+                    <select id="card-bank-source" onchange="handleBankSourceChange(this.value)">
+                        <option value="manual">Manual Input</option>
+                        <option value="saved" id="option-saved-bank" style="display: none;">Use Customer Saved Bank Account</option>
+                    </select>
+                </div>
+                <div class="form-group" id="card-bank-input-group">
+                    <label for="manual-bank-account">Bank Account Number</label>
+                    <input type="text" id="manual-bank-account" placeholder="Enter bank account number">
+                </div>
+                <div style="display: flex; gap: 10px; margin-top: 16px;">
+                    <button type="button" class="btn-cancel" style="flex: 1;" onclick="backToPaymentMethods()">Back</button>
+                    <button type="button" class="btn-submit" style="flex: 1; background-color: #3b82f6;" onclick="confirmCardPayment()">Confirm Card Payment</button>
+                </div>
+            </div>
+
+            <button type="button" class="btn-cancel" style="width: 100%;" onclick="closePaymentMethodModal()">Cancel</button>
+        </div>
+    </div>
+
+    <!-- Invoice View Modal -->
+    <div id="invoice-modal" class="modal-overlay">
+        <div class="modal-content" style="max-width: 560px;">
+            <div class="modal-title" style="display: flex; justify-content: space-between; align-items: center;">
+                <span>Invoice View</span>
+                <span id="inv-modal-id" style="font-size: 14px; font-weight: 500; color: var(--text-secondary);">INV-001</span>
+            </div>
+            <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 20px; font-size: 13px; color: var(--text-secondary); margin-bottom: 20px;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 16px;">
+                    <div>
+                        <strong style="color: var(--text-primary); font-size: 15px;">S-eBikes</strong><br>
+                        <span>Proprietor: AlTwal Salim George Salim</span><br>
+                        <span>Tax ID: 1544555444</span><br>
+                        <span>Email: info@sebikes.com</span>
+                    </div>
+                    <div style="text-align: right;">
+                        <span id="inv-modal-date" style="font-weight: 600; color: var(--text-primary);">Date: --/--/----</span><br>
+                        <span>Method: <strong id="inv-modal-method" style="color: var(--text-primary);">Cash</strong></span>
+                    </div>
+                </div>
+                <hr style="border: none; border-top: 1px solid var(--border-color); margin: 12px 0;">
+                <div style="margin-bottom: 12px;">
+                    <p><strong>Billed To:</strong> <span id="inv-modal-customer">--</span></p>
+                    <p><strong>Res ID / Passport:</strong> <span id="inv-modal-resid">--</span></p>
+                    <p><strong>Phone:</strong> <span id="inv-modal-phone">--</span></p>
+                    <p><strong>Email:</strong> <span id="inv-modal-email">--</span></p>
+                    <p><strong>Address:</strong> <span id="inv-modal-address">--</span></p>
+                    <p><strong>Tax Number:</strong> <span id="inv-modal-taxnumber">--</span></p>
+                    <p id="inv-modal-bank-container" style="display: none;"><strong>Bank Account:</strong> <span id="inv-modal-bank">--</span></p>
+                </div>
+                <hr style="border: none; border-top: 1px solid var(--border-color); margin: 12px 0;">
+                <table style="width: 100%; margin-bottom: 12px; border-collapse: collapse;">
+                    <thead>
+                        <tr style="border-bottom: 1px solid var(--border-color); text-align: left;">
+                            <th style="padding: 6px 0; font-size: 12px; color: var(--text-secondary);">Description</th>
+                            <th style="padding: 6px 0; font-size: 12px; color: var(--text-secondary); text-align: right;">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td style="padding: 8px 0; color: var(--text-primary);">
+                                Monthly Rent Installment — Bike <strong id="inv-modal-bike">B-01</strong> (<span id="inv-modal-month">Month</span>)
+                            </td>
+                            <td id="inv-modal-amount" style="padding: 8px 0; text-align: right; font-weight: 700; color: var(--text-primary);">0</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" onclick="closeInvoiceModal()">Close</button>
+                <button type="button" class="btn-submit" onclick="window.print()">Print Invoice</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'spine_bikes_dashboard_data';
+
+        let selectedBikeId = 'B-03';
+        let selectedMaintBikeId = null;
+        let selectedEndRentBikeId = null;
+        let selectedModifyBikeId = null;
+        let currentTempRentDetails = null;
+        let bikeToRemove = null;
+        let profileToRemoveIndex = null;
+        let selectedPaymentKey = null;
+        let currentPaymentContext = null;
+
+        // Default initial application state
+        let bikesData = [
+            { id: 'B-01', model: 'DUTTOS C29L', rent: '40,000', deposit: '20,000', mileage: '2500km', buyingPrice: '250,000', buyingDate: '--/--/----', picture: '' },
+            { id: 'B-02', model: 'DUTTOS C29L', rent: '40,000', deposit: '20,000', mileage: '1800km', buyingPrice: '250,000', buyingDate: '--/--/----', picture: '' },
+            { id: 'B-03', model: 'DUTTOS C29K', rent: '40,000', deposit: '20,000', mileage: '3000km', buyingPrice: '250,000', buyingDate: '--/--/----', picture: '' }
+        ];
+
+        let rentalsData = {
+            'B-01': {
+                startDate: '2025-01-01',
+                endDate: '2025-05-01',
+                fullname: 'Ahmed',
+                resId: 'A12345678',
+                phone: '+123456789',
+                email: 'ahmed@example.com',
+                monthlyPrice: '40,000',
+                deposit: '20,000',
+                contractFile: '',
+                contractFileName: ''
+            },
+            'B-02': {
+                startDate: '2025-01-01',
+                endDate: '2025-05-01',
+                fullname: 'Ahmed',
+                resId: 'A12345678',
+                phone: '+123456789',
+                email: 'ahmed@example.com',
+                monthlyPrice: '40,000',
+                deposit: '20,000',
+                contractFile: '',
+                contractFileName: ''
+            }
+        };
+
+        let profilesData = [
+            {
+                name: 'Ahmed',
+                resId: 'A12345678',
+                phone: '+123456789',
+                email: 'ahmed@example.com',
+                address: '123 Freedom St, Budapest',
+                taxNumber: '12345678-1-42',
+                bankAccount: '11773023-00000000-00000000'
+            }
+        ];
+
+        let maintenanceRecords = {};
+        let completedMaintenance = [];
+        let completedRentals = [];
+        let moneyPaymentsState = {};
+
+        /* --- LOCALSTORAGE PERSISTENCE --- */
+        function saveData() {
+            const payload = {
+                bikesData,
+                rentalsData,
+                profilesData,
+                maintenanceRecords,
+                completedMaintenance,
+                completedRentals,
+                moneyPaymentsState
+            };
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+            } catch (e) {
+                console.error("Failed to save to localStorage (storage limit exceeded):", e);
+            }
+        }
+
+        function loadData() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (!saved) return;
+
+            try {
+                const parsed = JSON.parse(saved);
+                if (parsed.bikesData) bikesData = parsed.bikesData;
+                if (parsed.rentalsData) rentalsData = parsed.rentalsData;
+                if (parsed.profilesData) profilesData = parsed.profilesData;
+                if (parsed.maintenanceRecords) maintenanceRecords = parsed.maintenanceRecords;
+                if (parsed.completedMaintenance) completedMaintenance = parsed.completedMaintenance;
+                if (parsed.completedRentals) completedRentals = parsed.completedRentals;
+                if (parsed.moneyPaymentsState) moneyPaymentsState = parsed.moneyPaymentsState;
+            } catch (e) {
+                console.error("Failed to parse saved localStorage data", e);
+            }
+        }
+
+        function getOriginalBikeSpecsHTML(bikeId) {
+            const b = bikesData.find(item => item.id === bikeId);
+            if (!b) return '';
+            return `
+                <p><strong>Original Rent:</strong> ${b.rent}</p>
+                <p><strong>Deposit:</strong> ${b.deposit}</p>
+                <p><strong>Mileage:</strong> ${b.mileage}</p>
+                <p><strong>Buying Price:</strong> ${b.buyingPrice || 'N/A'}</p>
+                <p><strong>Buying date:</strong> ${b.buyingDate || '--/--/----'}</p>
+            `;
+        }
+
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('en-US').format(Math.round(amount));
+        }
+
+        function parseCurrencyValue(str) {
+            if (!str) return 0;
+            const cleanStr = str.toString().replace(/,/g, '').trim();
+            const numMatch = cleanStr.match(/[0-9.]+/);
+            if (!numMatch) return 0;
+            
+            let val = parseFloat(numMatch[0]);
+            if (cleanStr.toLowerCase().includes('k')) {
+                val *= 1000;
+            }
+            return isNaN(val) ? 0 : val;
+        }
+
+        function renderBikes() {
+            const gridContainer = document.getElementById('bikes-grid-container');
+            if (!gridContainer) return;
+            gridContainer.innerHTML = '';
+
+            bikesData.forEach(bike => {
+                const card = document.createElement('div');
+                card.className = 'bike-card';
+                card.id = 'card-' + bike.id;
+                
+                const pictureHtml = bike.picture 
+                    ? `<img src="${bike.picture}" alt="${bike.id} Photo">` 
+                    : 'Photo Placeholder';
+
+                card.innerHTML = `
+                    <div class="card-header">
+                        <div>
+                            <div class="bike-id">${bike.id}</div>
+                            <div class="bike-model">${bike.model}</div>
+                        </div>
+                        <div class="badge-group">
+                            <button id="badge-${bike.id}" class="status-badge rent-now" onclick="openRentModal('${bike.id}')">RENT NOW</button>
+                            <button id="modify-rent-${bike.id}" class="btn-modify-rent" style="display: none;" onclick="openModifyDatesModal('${bike.id}')">Modify Dates</button>
+                            <button id="end-rent-${bike.id}" class="btn-end-rent" style="display: none;" onclick="openEndRentModal('${bike.id}')">End Rent</button>
+                        </div>
+                    </div>
+                    <div class="picture-box">${pictureHtml}</div>
+                    <div class="bike-details" id="details-${bike.id}"></div>
+                    <div class="card-actions">
+                        <button class="btn-action" id="maint-btn-${bike.id}" onclick="openMaintenanceModal('${bike.id}')">Maintenance</button>
+                        <button class="btn-remove-card" onclick="openRemoveModal('${bike.id}')">Remove</button>
+                    </div>
+                `;
+                gridContainer.appendChild(card);
+                updateBikeCardUI(bike.id);
+            });
+
+            sortBikeCards();
+        }
+
+        function updateBikeCardUI(bikeId) {
+            const card = document.getElementById('card-' + bikeId);
+            if (!card) return;
+
+            const isRented = !!rentalsData[bikeId];
+            const isMaint = !!maintenanceRecords[bikeId];
+
+            const mainBadge = document.getElementById('badge-' + bikeId);
+            const modifyBtn = document.getElementById('modify-rent-' + bikeId);
+            const endBtn = document.getElementById('end-rent-' + bikeId);
+            const badgeGroup = card.querySelector('.badge-group');
+
+            let rentedBadge = document.getElementById('rented-badge-' + bikeId);
+            if (isRented) {
+                if (mainBadge) mainBadge.style.display = 'none';
+
+                if (!rentedBadge) {
+                    rentedBadge = document.createElement('span');
+                    rentedBadge.id = 'rented-badge-' + bikeId;
+                    rentedBadge.className = 'status-badge';
+                    rentedBadge.style.backgroundColor = 'var(--success-bg)';
+                    rentedBadge.style.color = 'var(--success-text)';
+                    rentedBadge.innerText = 'Rented';
+                    if (badgeGroup) badgeGroup.insertBefore(rentedBadge, badgeGroup.firstChild);
+                } else {
+                    rentedBadge.style.display = 'inline-block';
+                }
+
+                if (modifyBtn) modifyBtn.style.display = 'inline-block';
+                if (endBtn) endBtn.style.display = 'inline-block';
+            } else {
+                if (mainBadge) {
+                    mainBadge.style.display = 'inline-block';
+                    mainBadge.innerText = 'RENT NOW';
+                    mainBadge.className = 'status-badge rent-now';
+                    mainBadge.onclick = function() { openRentModal(bikeId); };
+                }
+                if (rentedBadge) rentedBadge.style.display = 'none';
+                if (modifyBtn) modifyBtn.style.display = 'none';
+                if (endBtn) endBtn.style.display = 'none';
+            }
+
+            let maintBadge = document.getElementById('maint-badge-' + bikeId);
+            if (isMaint) {
+                if (!maintBadge) {
+                    maintBadge = document.createElement('button');
+                    maintBadge.id = 'maint-badge-' + bikeId;
+                    maintBadge.className = 'status-badge maintenance';
+                    maintBadge.innerText = 'Maintenance';
+                    maintBadge.onclick = function() { openMaintenanceModal(bikeId); };
+                    if (badgeGroup) badgeGroup.insertBefore(maintBadge, badgeGroup.firstChild);
+                } else {
+                    maintBadge.style.display = 'inline-block';
+                }
+            } else if (maintBadge) {
+                maintBadge.style.display = 'none';
+            }
+
+            const maintBtn = document.getElementById('maint-btn-' + bikeId);
+            if (maintBtn) {
+                if (isMaint) maintBtn.classList.add('active-maint');
+                else maintBtn.classList.remove('active-maint');
+            }
+
+            const detailsContainer = document.getElementById('details-' + bikeId);
+            if (detailsContainer) {
+                let html = '';
+                if (isRented) {
+                    const r = rentalsData[bikeId];
+                    const contractLinkHtml = r.contractFile 
+                        ? `<p><strong>Contract:</strong> <a href="${r.contractFile}" target="_blank" download="${r.contractFileName || 'contract'}">${r.contractFileName || 'View Contract'}</a></p>`
+                        : `<p><strong>Contract:</strong> Not uploaded</p>`;
+
+                    html += `
+                        <p><strong>Rented from:</strong> ${r.startDate} to ${r.endDate}</p>
+                        <p><strong>Name:</strong> ${r.fullname}</p>
+                        <p><strong>ID:</strong> ${r.resId}</p>
+                        <p><strong>Phone number:</strong> ${r.phone}</p>
+                        <p><strong>Email:</strong> ${r.email}</p>
+                        <p><strong>Monthly Rent:</strong> ${r.monthlyPrice}</p>
+                        <p><strong>Deposit:</strong> ${r.deposit}</p>
+                        ${contractLinkHtml}
+                    `;
+                } else {
+                    html += getOriginalBikeSpecsHTML(bikeId);
+                }
+
+                if (isMaint) {
+                    const m = maintenanceRecords[bikeId];
+                    html += `
+                        <div style="margin-top: 10px; padding: 8px 10px; background-color: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; font-size: 12px; color: #92400e;">
+                            <strong>Under Maintenance</strong><br>
+                            <span>Issue: ${m.issue}</span><br>
+                            <span>Est. Cost: ${m.cost}</span>
+                        </div>
+                    `;
+                }
+
+                detailsContainer.innerHTML = html;
+            }
+        }
+
+        function sortBikeCards() {
+            const grid = document.getElementById('bikes-grid-container');
+            if (!grid) return;
+            const cards = Array.from(grid.querySelectorAll('.bike-card'));
+
+            cards.sort((a, b) => {
+                const bikeIdA = a.querySelector('.bike-id')?.innerText.trim();
+                const bikeIdB = b.querySelector('.bike-id')?.innerText.trim();
+
+                const isRentedA = !!rentalsData[bikeIdA];
+                const isRentedB = !!rentalsData[bikeIdB];
+                const isMaintA = !!maintenanceRecords[bikeIdA];
+                const isMaintB = !!maintenanceRecords[bikeIdB];
+
+                const getPriority = (isRented, isMaint) => {
+                    if (!isRented && !isMaint) return 1;
+                    if (isMaint) return 2;
+                    if (isRented) return 3;
+                    return 4;
+                };
+
+                const prioA = getPriority(isRentedA, isMaintA);
+                const prioB = getPriority(isRentedB, isMaintB);
+
+                if (prioA !== prioB) {
+                    return prioA - prioB;
+                }
+                return bikeIdA.localeCompare(bikeIdB);
+            });
+
+            cards.forEach(card => grid.appendChild(card));
+        }
+
+        function calculateExactRentalDetails(startDateStr, endDateStr, monthlyPriceVal) {
+            if (!startDateStr || !endDateStr) {
+                return { months: 0, durationText: '—', exactRevenue: 0 };
+            }
+
+            const [y1, m1, d1] = startDateStr.split('-').map(Number);
+            const [y2, m2, d2] = endDateStr.split('-').map(Number);
+
+            if (!y1 || !m1 || !y2 || !m2) {
+                return { months: 0, durationText: '—', exactRevenue: 0 };
+            }
+
+            const d1Obj = new Date(y1, m1 - 1, d1 || 1);
+            const d2Obj = new Date(y2, m2 - 1, d2 || 1);
+
+            if (isNaN(d1Obj) || isNaN(d2Obj) || d2Obj < d1Obj) {
+                return { months: 0, durationText: '—', exactRevenue: 0 };
+            }
+
+            let months = (y2 - y1) * 12 + (m2 - m1);
+            const dayDiff = (d2 || 1) - (d1 || 1);
+            
+            if (dayDiff < -15) {
+                months -= 1;
+            } else if (dayDiff > 15) {
+                months += 1;
+            }
+
+            if (months <= 0) {
+                const totalDays = Math.ceil((d2Obj - d1Obj) / (1000 * 60 * 60 * 24));
+                months = Math.max(1, Math.round(totalDays / 30));
+            }
+
+            const exactRevenue = months * monthlyPriceVal;
+            const durationText = `${months} ${months === 1 ? 'month' : 'months'}`;
+
+            return { months, durationText, exactRevenue };
+        }
+
+        function getRentalMonthsList(startDateStr, endDateStr) {
+            const monthsList = [];
+            if (!startDateStr || !endDateStr) return monthsList;
+
+            const [startYear, startMonth] = startDateStr.split('-').map(Number);
+            const [endYear, endMonth] = endDateStr.split('-').map(Number);
+
+            if (!startYear || !startMonth || !endYear || !endMonth) return monthsList;
+
+            let currYear = startYear;
+            let currMonth = startMonth;
+
+            const endTotalMonths = endYear * 12 + endMonth;
+            let currTotalMonths = currYear * 12 + currMonth;
+
+            while (currTotalMonths <= endTotalMonths) {
+                const year = currYear;
+                const month = currMonth;
+                const dateObj = new Date(year, month - 1, 1);
+                const monthName = dateObj.toLocaleString('default', { month: 'long', year: 'numeric' });
+                const monthKey = `${year}-${String(month).padStart(2, '0')}`;
+
+                monthsList.push({
+                    key: monthKey,
+                    label: monthName
+                });
+
+                currMonth++;
+                if (currMonth > 12) {
+                    currMonth = 1;
+                    currYear++;
+                }
+                currTotalMonths = currYear * 12 + currMonth;
+            }
+            return monthsList;
+        }
+
+        /* --- MONEY TRACKING SCREEN LOGIC --- */
+        function openPaymentMethodModal(paymentKey, infoText) {
+            selectedPaymentKey = paymentKey;
+            const parts = paymentKey.split('_');
+            const bikeId = parts[0];
+            const r = rentalsData[bikeId];
+            const profile = r ? profilesData.find(p => p.resId === r.resId || p.name === r.fullname) : null;
+
+            currentPaymentContext = {
+                bikeId,
+                savedBankAccount: profile ? profile.bankAccount : ''
+            };
+
+            document.getElementById('payment-modal-info').innerText = infoText;
+            document.getElementById('payment-method-initial-view').style.display = 'flex';
+            document.getElementById('card-payment-details-view').style.display = 'none';
+            document.getElementById('manual-bank-account').value = '';
+
+            const savedOpt = document.getElementById('option-saved-bank');
+            if (profile && profile.bankAccount) {
+                savedOpt.style.display = 'block';
+                savedOpt.innerText = `Use Saved: ${profile.bankAccount}`;
+            } else {
+                savedOpt.style.display = 'none';
+            }
+
+            document.getElementById('payment-method-modal').classList.add('active');
+        }
+
+        function selectPaymentType(type) {
+            if (type === 'Cash') {
+                confirmPaymentMethodFinal('Cash', '');
+            } else if (type === 'Card') {
+                document.getElementById('payment-method-initial-view').style.display = 'none';
+                document.getElementById('card-payment-details-view').style.display = 'block';
+                const sourceSelect = document.getElementById('card-bank-source');
+                if (currentPaymentContext && currentPaymentContext.savedBankAccount) {
+                    sourceSelect.value = 'saved';
+                    handleBankSourceChange('saved');
+                } else {
+                    sourceSelect.value = 'manual';
+                    handleBankSourceChange('manual');
+                }
+            }
+        }
+
+        function handleBankSourceChange(val) {
+            const inputGroup = document.getElementById('card-bank-input-group');
+            const inputField = document.getElementById('manual-bank-account');
+            if (val === 'saved') {
+                inputGroup.style.display = 'none';
+                if (currentPaymentContext) {
+                    inputField.value = currentPaymentContext.savedBankAccount;
+                }
+            } else {
+                inputGroup.style.display = 'block';
+                inputField.value = '';
+            }
+        }
+
+        function backToPaymentMethods() {
+            document.getElementById('payment-method-initial-view').style.display = 'flex';
+            document.getElementById('card-payment-details-view').style.display = 'none';
+        }
+
+        function confirmCardPayment() {
+            const bankAccount = document.getElementById('manual-bank-account').value.trim();
+            const sourceSelect = document.getElementById('card-bank-source').value;
+            
+            let finalAccount = bankAccount;
+            if (sourceSelect === 'saved' && currentPaymentContext) {
+                finalAccount = currentPaymentContext.savedBankAccount;
+            }
+
+            if (!finalAccount) {
+                alert('Please enter or select a bank account number.');
+                return;
+            }
+
+            confirmPaymentMethodFinal('Card', finalAccount);
+        }
+
+        function confirmPaymentMethodFinal(method, bankAccount) {
+            if (!selectedPaymentKey) return;
+            const parts = selectedPaymentKey.split('_');
+            const bikeId = parts[0];
+            const r = rentalsData[bikeId];
+            const profile = r ? profilesData.find(p => p.resId === r.resId || p.name === r.fullname) : null;
+
+            moneyPaymentsState[selectedPaymentKey] = {
+                received: true,
+                method: method,
+                bankAccount: method === 'Card' ? bankAccount : '',
+                receivedDate: new Date().toISOString().split('T')[0],
+                // Snapshot data to ensure invoices stay even after end rental is over[cite: 11]
+                snapshot: r ? {
+                    fullname: r.fullname,
+                    resId: r.resId,
+                    phone: r.phone,
+                    email: r.email,
+                    monthlyPrice: r.monthlyPrice,
+                    address: profile ? profile.address : '',
+                    taxNumber: profile ? profile.taxNumber : '',
+                    startDate: r.startDate,
+                    endDate: r.endDate
+                } : null
+            };
+            saveData();
+            closePaymentMethodModal();
+            renderMoneyTrackingDashboard();
+            renderInvoicesScreen();
+        }
+
+        function closePaymentMethodModal() {
+            selectedPaymentKey = null;
+            currentPaymentContext = null;
+            document.getElementById('payment-method-modal').classList.remove('active');
+        }
+
+        function setPaymentPending(paymentKey) {
+            if (moneyPaymentsState[paymentKey]) {
+                moneyPaymentsState[paymentKey].received = false;
+            }
+            saveData();
+            renderMoneyTrackingDashboard();
+            renderInvoicesScreen();
+        }
+
+        function renderMoneyTrackingDashboard() {
+            const tbody = document.getElementById('money-tracking-table-body');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+
+            let totalReceived = 0;
+            let totalPending = 0;
+            let totalRowsCount = 0;
+
+            Object.keys(rentalsData).forEach(bikeId => {
+                const r = rentalsData[bikeId];
+                const monthlyVal = parseCurrencyValue(r.monthlyPrice);
+                const monthsList = getRentalMonthsList(r.startDate, r.endDate);
+
+                monthsList.forEach(mObj => {
+                    totalRowsCount++;
+                    const paymentKey = `${bikeId}_${mObj.key}`;
+                    const paymentState = moneyPaymentsState[paymentKey];
+                    const isReceived = paymentState && paymentState.received;
+                    const paymentMethod = paymentState && paymentState.method ? paymentState.method : 'Cash';
+
+                    if (isReceived) {
+                        totalReceived += monthlyVal;
+                    } else {
+                        totalPending += monthlyVal;
+                    }
+
+                    const statusPillClass = isReceived ? 'status-pill rented' : 'status-pill maintenance';
+                    const statusLabel = isReceived ? `Received (${paymentMethod})` : 'Pending';
+                    
+                    let actionHtml = '';
+                    if (isReceived) {
+                        actionHtml = `<button class="btn-cancel" style="padding: 6px 12px; font-size: 12px;" onclick="setPaymentPending('${paymentKey}')">Mark Pending</button>`;
+                    } else {
+                        const infoText = `Bike ${bikeId} (${mObj.label})`;
+                        actionHtml = `<button class="btn-submit" style="padding: 6px 12px; font-size: 12px;" onclick="openPaymentMethodModal('${paymentKey}', '${infoText}')">Mark Received</button>`;
+                    }
+
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td><strong>${bikeId}</strong></td>
+                        <td>${r.fullname}</td>
+                        <td>${mObj.label}</td>
+                        <td style="font-weight: 700;">${r.monthlyPrice}</td>
+                        <td><span class="${statusPillClass}">${statusLabel}</span></td>
+                        <td style="text-align: center;">${actionHtml}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            });
+
+            if (totalRowsCount === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-secondary); padding: 24px;">No active monthly rental payment schedules found.</td></tr>`;
+            }
+
+            document.getElementById('metric-money-received').innerText = formatCurrency(totalReceived);
+            document.getElementById('metric-money-pending').innerText = formatCurrency(totalPending);
+        }
+
+        /* --- INVOICES SCREEN LOGIC (Persists after end rental) --- */
+        function renderInvoicesScreen() {
+            const tbody = document.getElementById('invoices-table-body');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+
+            let invoiceCount = 0;
+
+            Object.keys(moneyPaymentsState).forEach((paymentKey) => {
+                const state = moneyPaymentsState[paymentKey];
+                if (!state || !state.received) return;
+
+                invoiceCount++;
+                const parts = paymentKey.split('_');
+                const bikeId = parts[0];
+                const monthKey = parts.slice(1).join('_');
+
+                const r = rentalsData[bikeId] || {};
+                const snapshot = state.snapshot || {};
+
+                const customerName = r.fullname || snapshot.fullname || 'Unknown';
+                const monthlyPrice = r.monthlyPrice || snapshot.monthlyPrice || '0';
+
+                let monthLabel = monthKey;
+                const startDate = r.startDate || snapshot.startDate;
+                const endDate = r.endDate || snapshot.endDate;
+                const monthsList = startDate && endDate ? getRentalMonthsList(startDate, endDate) : [];
+                const monthObj = monthsList.find(m => m.key === monthKey);
+                if (monthObj) {
+                    monthLabel = monthObj.label;
+                } else {
+                    const [y, m] = monthKey.split('-').map(Number);
+                    if (y && m) {
+                        const dateObj = new Date(y, m - 1, 1);
+                        monthLabel = dateObj.toLocaleString('default', { month: 'long', year: 'numeric' });
+                    }
+                }
+
+                const invoiceId = `INV-${String(invoiceCount).padStart(3, '0')}`;
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong>${invoiceId}</strong></td>
+                    <td>${customerName}</td>
+                    <td>${monthLabel}</td>
+                    <td>${bikeId}</td>
+                    <td style="font-weight: 700; color: var(--primary);">${monthlyPrice}</td>
+                    <td>${state.method || 'Cash'}${state.bankAccount ? ' (' + state.bankAccount + ')' : ''}</td>
+                    <td>${state.receivedDate || '--/--/----'}</td>
+                    <td style="text-align: center; white-space: nowrap;">
+                        <button class="btn-submit" style="padding: 6px 10px; font-size: 12px; margin-right: 6px;" onclick="viewInvoice('${paymentKey}', '${invoiceId}')">View</button>
+                        <button class="btn-remove-row" onclick="deleteInvoice('${paymentKey}')" title="Delete Invoice">✕</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            if (invoiceCount === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--text-secondary); padding: 24px;">No invoices available. Mark payments as received in Money Tracking to generate invoices.</td></tr>`;
+            }
+        }
+
+        function deleteInvoice(paymentKey) {
+            setPaymentPending(paymentKey);
+        }
+
+        function viewInvoice(paymentKey, invoiceId) {
+            const parts = paymentKey.split('_');
+            const bikeId = parts[0];
+            const monthKey = parts.slice(1).join('_');
+
+            const state = moneyPaymentsState[paymentKey] || {};
+            const r = rentalsData[bikeId] || {};
+            const snapshot = state.snapshot || {};
+
+            const customerName = r.fullname || snapshot.fullname || 'Unknown';
+            const resId = r.resId || snapshot.resId || 'N/A';
+            const phone = r.phone || snapshot.phone || 'N/A';
+            const email = r.email || snapshot.email || 'N/A';
+            const monthlyPrice = r.monthlyPrice || snapshot.monthlyPrice || '0';
+
+            const profile = profilesData.find(p => p.resId === resId || p.name === customerName) || {};
+
+            const address = profile.address || snapshot.address || 'N/A';
+            const taxNumber = profile.taxNumber || snapshot.taxNumber || 'N/A';
+
+            let monthLabel = monthKey;
+            const startDate = r.startDate || snapshot.startDate;
+            const endDate = r.endDate || snapshot.endDate;
+            const monthsList = startDate && endDate ? getRentalMonthsList(startDate, endDate) : [];
+            const monthObj = monthsList.find(m => m.key === monthKey);
+            if (monthObj) {
+                monthLabel = monthObj.label;
+            } else {
+                const [y, m] = monthKey.split('-').map(Number);
+                if (y && m) {
+                    const dateObj = new Date(y, m - 1, 1);
+                    monthLabel = dateObj.toLocaleString('default', { month: 'long', year: 'numeric' });
+                }
+            }
+
+            document.getElementById('inv-modal-id').innerText = invoiceId;
+            document.getElementById('inv-modal-date').innerText = `Date: ${state.receivedDate || '--/--/----'}`;
+            document.getElementById('inv-modal-method').innerText = state.method || 'Cash';
+            document.getElementById('inv-modal-customer').innerText = customerName;
+            document.getElementById('inv-modal-resid').innerText = resId;
+            document.getElementById('inv-modal-phone').innerText = phone;
+            document.getElementById('inv-modal-email').innerText = email;
+            document.getElementById('inv-modal-address').innerText = address;
+            document.getElementById('inv-modal-taxnumber').innerText = taxNumber;
+            
+            const bankContainer = document.getElementById('inv-modal-bank-container');
+            if (state.method === 'Card' && state.bankAccount) {
+                bankContainer.style.display = 'block';
+                document.getElementById('inv-modal-bank').innerText = state.bankAccount;
+            } else {
+                bankContainer.style.display = 'none';
+            }
+
+            document.getElementById('inv-modal-bike').innerText = bikeId;
+            document.getElementById('inv-modal-month').innerText = monthLabel;
+            document.getElementById('inv-modal-amount').innerText = monthlyPrice;
+
+            document.getElementById('invoice-modal').classList.add('active');
+        }
+
+        function closeInvoiceModal() {
+            document.getElementById('invoice-modal').classList.remove('active');
+        }
+
+        /* --- MODIFY DATES MODAL --- */
+        function openModifyDatesModal(bikeId) {
+            selectedModifyBikeId = bikeId;
+            document.getElementById('modify-modal-bike-id').innerText = bikeId;
+
+            const r = rentalsData[bikeId];
+            if (!r) return;
+
+            document.getElementById('modify-customer-name').innerText = r.fullname;
+            document.getElementById('modify-current-period').innerText = `${r.startDate} to ${r.endDate}`;
+
+            document.getElementById('modify-new-start-date').value = r.startDate;
+            document.getElementById('modify-new-end-date').value = r.endDate;
+
+            document.getElementById('modify-rent-modal').classList.add('active');
+        }
+
+        function closeModifyDatesModal() {
+            document.getElementById('modify-rent-modal').classList.remove('active');
+            selectedModifyBikeId = null;
+        }
+
+        function confirmModifyRental(event) {
+            event.preventDefault();
+
+            if (!selectedModifyBikeId || !rentalsData[selectedModifyBikeId]) return;
+
+            const bikeId = selectedModifyBikeId;
+            const newStartDate = document.getElementById('modify-new-start-date').value;
+            const newEndDate = document.getElementById('modify-new-end-date').value;
+
+            if (new Date(newEndDate) < new Date(newStartDate)) {
+                alert("End Date cannot be earlier than Start Date.");
+                return;
+            }
+
+            rentalsData[bikeId].startDate = newStartDate;
+            rentalsData[bikeId].endDate = newEndDate;
+
+            updateBikeCardUI(bikeId);
+            saveData();
+            closeModifyDatesModal();
+        }
+
+        /* --- END RENT MODAL & CALCULATIONS --- */
+        function openEndRentModal(bikeId) {
+            selectedEndRentBikeId = bikeId;
+            document.getElementById('end-rent-modal-bike-id').innerText = bikeId;
+
+            const r = rentalsData[bikeId];
+            if (!r) return;
+
+            const card = document.getElementById('card-' + bikeId);
+            const model = card ? card.querySelector('.bike-model')?.innerText.trim() : '';
+            const monthlyVal = parseCurrencyValue(r.monthlyPrice);
+
+            currentTempRentDetails = {
+                bikeId: bikeId,
+                model: model,
+                customerName: r.fullname,
+                resId: r.resId,
+                phone: r.phone,
+                email: r.email,
+                scheduledStart: r.startDate,
+                scheduledEnd: r.endDate,
+                monthlyPriceVal: monthlyVal,
+                monthlyRentText: r.monthlyPrice,
+                depositText: r.deposit,
+                contractFile: r.contractFile || '',
+                contractFileName: r.contractFileName || ''
+            };
+
+            document.getElementById('end-rent-customer-name').innerText = r.fullname;
+            document.getElementById('end-rent-scheduled-period').innerText = `${r.startDate} to ${r.endDate}`;
+
+            document.getElementById('actual-start-date').value = r.startDate;
+            document.getElementById('actual-end-date').value = r.endDate;
+
+            const fullRadio = document.querySelector('input[name="fullPeriodRadio"][value="yes"]');
+            if (fullRadio) fullRadio.checked = true;
+
+            toggleEndRentDateInputs(true);
+            document.getElementById('end-rent-modal').classList.add('active');
+        }
+
+        function closeEndRentModal() {
+            document.getElementById('end-rent-modal').classList.remove('active');
+            selectedEndRentBikeId = null;
+            currentTempRentDetails = null;
+        }
+
+        function toggleEndRentDateInputs(isFullPeriod) {
+            const container = document.getElementById('custom-dates-container');
+            if (isFullPeriod) {
+                container.style.display = 'none';
+                if (currentTempRentDetails) {
+                    document.getElementById('actual-start-date').value = currentTempRentDetails.scheduledStart;
+                    document.getElementById('actual-end-date').value = currentTempRentDetails.scheduledEnd;
+                }
+            } else {
+                container.style.display = 'flex';
+            }
+            recalculateEndRentRevenuePreview();
+        }
+
+        function recalculateEndRentRevenuePreview() {
+            if (!currentTempRentDetails) return;
+
+            const sDate = document.getElementById('actual-start-date').value;
+            const eDate = document.getElementById('actual-end-date').value;
+
+            const calc = calculateExactRentalDetails(sDate, eDate, currentTempRentDetails.monthlyPriceVal);
+
+            document.getElementById('end-rent-calc-duration').innerText = calc.durationText;
+            document.getElementById('end-rent-calc-revenue').innerText = formatCurrency(calc.exactRevenue > 0 ? calc.exactRevenue : currentTempRentDetails.monthlyPriceVal);
+        }
+
+        function confirmEndRental(event) {
+            event.preventDefault();
+
+            if (!selectedEndRentBikeId || !currentTempRentDetails) return;
+
+            const bikeId = selectedEndRentBikeId;
+            const sDate = document.getElementById('actual-start-date').value;
+            const eDate = document.getElementById('actual-end-date').value;
+            const calc = calculateExactRentalDetails(sDate, eDate, currentTempRentDetails.monthlyPriceVal);
+
+            completedRentals.push({
+                bikeId: bikeId,
+                model: currentTempRentDetails.model,
+                customerName: currentTempRentDetails.customerName,
+                resId: currentTempRentDetails.resId,
+                phone: currentTempRentDetails.phone,
+                email: currentTempRentDetails.email,
+                rentPeriod: `${sDate} to ${eDate}`,
+                durationText: calc.durationText,
+                monthlyRentText: currentTempRentDetails.monthlyRentText,
+                earnedRevenue: calc.exactRevenue > 0 ? calc.exactRevenue : currentTempRentDetails.monthlyPriceVal,
+                depositText: currentTempRentDetails.depositText,
+                contractFile: currentTempRentDetails.contractFile,
+                contractFileName: currentTempRentDetails.contractFileName
+            });
+
+            delete rentalsData[bikeId];
+            updateBikeCardUI(bikeId);
+
+            saveData();
+            closeEndRentModal();
+            sortBikeCards();
+        }
+
+        function deleteCompletedRentalRow(index) {
+            completedRentals.splice(index, 1);
+            saveData();
+            renderRevenueDashboard();
+        }
+
+        function deleteMaintenanceRow(index) {
+            const activeKeys = Object.keys(maintenanceRecords);
+            if (index < activeKeys.length) {
+                const bikeId = activeKeys[index];
+                delete maintenanceRecords[bikeId];
+                updateBikeCardUI(bikeId);
+            } else {
+                const completedIndex = index - activeKeys.length;
+                completedMaintenance.splice(completedIndex, 1);
+            }
+            saveData();
+            renderRevenueDashboard();
+        }
+
+        function deleteBikePurchaseRow(bikeId) {
+            openRemoveModal(bikeId);
+        }
+
+        /* --- MAINTENANCE LOGIC --- */
+        function openMaintenanceModal(bikeId) {
+            selectedMaintBikeId = bikeId;
+            document.getElementById('maint-modal-bike-id').innerText = bikeId;
+
+            const formEl = document.getElementById('maint-form');
+            const activeViewEl = document.getElementById('maint-active-view');
+
+            if (maintenanceRecords[bikeId]) {
+                const record = maintenanceRecords[bikeId];
+                document.getElementById('view-maint-issue').innerText = record.issue;
+                document.getElementById('view-maint-cost').innerText = record.cost;
+                document.getElementById('view-maint-date').innerText = record.date;
+
+                formEl.style.display = 'none';
+                activeViewEl.style.display = 'block';
+            } else {
+                formEl.reset();
+                document.getElementById('maint-cost').value = "0";
+                formEl.style.display = 'block';
+                activeViewEl.style.display = 'none';
+            }
+
+            document.getElementById('maintenance-modal').classList.add('active');
+        }
+
+        function closeMaintenanceModal() {
+            document.getElementById('maintenance-modal').classList.remove('active');
+            selectedMaintBikeId = null;
+        }
+
+        function submitMaintenance(event) {
+            event.preventDefault();
+
+            const bikeId = selectedMaintBikeId;
+            const issue = document.getElementById('maint-issue').value.trim();
+            const cost = document.getElementById('maint-cost').value.trim();
+            const date = new Date().toISOString().split('T')[0];
+
+            maintenanceRecords[bikeId] = { issue, cost, date };
+
+            updateBikeCardUI(bikeId);
+            saveData();
+            closeMaintenanceModal();
+            sortBikeCards();
+
+            if (document.getElementById('screen-maintenance').classList.contains('active')) {
+                renderMaintenanceDashboard();
+            }
+        }
+
+        function completeMaintenance() {
+            const bikeId = selectedMaintBikeId;
+            if (!bikeId) return;
+
+            if (maintenanceRecords[bikeId]) {
+                const rec = maintenanceRecords[bikeId];
+                completedMaintenance.push({
+                    bikeId: bikeId,
+                    issue: rec.issue,
+                    costText: rec.cost,
+                    costVal: parseCurrencyValue(rec.cost),
+                    date: rec.date
+                });
+                delete maintenanceRecords[bikeId];
+            }
+
+            updateBikeCardUI(bikeId);
+            saveData();
+            closeMaintenanceModal();
+            sortBikeCards();
+
+            if (document.getElementById('screen-maintenance').classList.contains('active')) {
+                renderMaintenanceDashboard();
+            }
+        }
+
+        function completeMaintenanceFromDashboard(bikeId) {
+            selectedMaintBikeId = bikeId;
+            completeMaintenance();
+        }
+
+        function renderMaintenanceDashboard() {
+            const container = document.getElementById('maintenance-grid-container');
+            container.innerHTML = '';
+
+            const activeMaintIds = Object.keys(maintenanceRecords);
+            let totalCost = 0;
+
+            if (activeMaintIds.length === 0) {
+                container.innerHTML = `
+                    <div style="grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--text-secondary);">
+                        <p style="font-size: 15px; font-weight: 500;">No bikes are currently under maintenance.</p>
+                    </div>
+                `;
+            } else {
+                activeMaintIds.forEach(bikeId => {
+                    const record = maintenanceRecords[bikeId];
+                    const bikeObj = bikesData.find(b => b.id === bikeId);
+                    const model = bikeObj ? bikeObj.model : 'DUTTOS';
+                    const numCost = parseCurrencyValue(record.cost);
+                    totalCost += numCost;
+
+                    const pictureHtml = bikeObj && bikeObj.picture 
+                        ? `<img src="${bikeObj.picture}" alt="${bikeId} Photo">` 
+                        : 'Photo Placeholder';
+
+                    const card = document.createElement('div');
+                    card.className = 'bike-card';
+                    card.innerHTML = `
+                        <div class="card-header">
+                            <div>
+                                <div class="bike-id">${bikeId}</div>
+                                <div class="bike-model">${model}</div>
+                            </div>
+                            <span class="status-badge maintenance">Maintenance</span>
+                        </div>
+                        <div class="picture-box">${pictureHtml}</div>
+                        <div class="bike-details">
+                            <p><strong>Issue:</strong> ${record.issue}</p>
+                            <p><strong>Est. Cost:</strong> ${record.cost}</p>
+                            <p><strong>Logged On:</strong> ${record.date}</p>
+                        </div>
+                        <div class="card-actions">
+                            <button class="btn-action active-maint" onclick="openMaintenanceModal('${bikeId}')">Manage</button>
+                            <button class="btn-submit" style="font-size: 13px; padding: 9px 12px;" onclick="completeMaintenanceFromDashboard('${bikeId}')">Complete</button>
+                        </div>
+                    `;
+                    container.appendChild(card);
+                });
+            }
+
+            document.getElementById('metric-maint-count').innerText = activeMaintIds.length;
+            document.getElementById('metric-maint-total-cost').innerText = formatCurrency(totalCost);
+        }
+
+        /* --- PROFILES RENDER & LOGIC --- */
+        function getActiveBikesForCustomer(profileResId) {
+            const activeBikes = [];
+            Object.keys(rentalsData).forEach(bikeId => {
+                const r = rentalsData[bikeId];
+                if (r && r.resId === profileResId) {
+                    activeBikes.push(bikeId);
+                }
+            });
+            return activeBikes;
+        }
+
+        function renderProfiles() {
+            const gridContainer = document.getElementById('profiles-grid-container');
+            gridContainer.innerHTML = '';
+
+            profilesData.forEach((profile, index) => {
+                const activeBikes = getActiveBikesForCustomer(profile.resId);
+                const activeBikesText = activeBikes.length > 0 ? activeBikes.join(', ') : 'None';
+
+                const card = document.createElement('div');
+                card.className = 'profile-card';
+                card.innerHTML = `
+                    <div class="card-header">
+                        <div>
+                            <div class="profile-name">${profile.name}</div>
+                            <div class="profile-sub">ID: ${profile.resId}</div>
+                        </div>
+                        <span class="status-pill ${activeBikes.length > 0 ? 'rented' : 'available'}">
+                            ${activeBikes.length > 0 ? 'Active Customer' : 'No Active Rent'}
+                        </span>
+                    </div>
+                    <div class="picture-box">Profile Photo Placeholder</div>
+                    <div class="profile-details">
+                        <p><strong>Phone:</strong> ${profile.phone}</p>
+                        <p><strong>Email:</strong> ${profile.email}</p>
+                        <p><strong>Address:</strong> ${profile.address || 'N/A'}</p>
+                        <p><strong>Tax Number:</strong> ${profile.taxNumber || 'N/A'}</p>
+                        <p><strong>Bank Account:</strong> ${profile.bankAccount || 'N/A'}</p>
+                        <p><strong>Active Bike(s):</strong> ${activeBikesText}</p>
+                    </div>
+                    <div class="card-actions">
+                        <button class="btn-remove-card" style="width: 100%;" onclick="openRemoveProfileModal(${index})">Delete Profile</button>
+                    </div>
+                `;
+                gridContainer.appendChild(card);
+            });
+
+            populateRentModalProfilesDropdown();
+        }
+
+        function submitNewProfile(event) {
+            event.preventDefault();
+
+            const name = document.getElementById('profile-name').value.trim();
+            const resId = document.getElementById('profile-resId').value.trim();
+            const phone = document.getElementById('profile-phone').value.trim();
+            const email = document.getElementById('profile-email').value.trim();
+            const address = document.getElementById('profile-address').value.trim();
+            const taxNumber = document.getElementById('profile-taxNumber').value.trim();
+            const bankAccount = document.getElementById('profile-bankAccount').value.trim();
+
+            profilesData.push({ name, resId, phone, email, address, taxNumber, bankAccount });
+
+            document.getElementById('add-profile-form').reset();
+            saveData();
+            navigateTo('screen-profiles');
+        }
+
+        function openRemoveProfileModal(index) {
+            profileToRemoveIndex = index;
+            document.getElementById('remove-profile-name').innerText = profilesData[index].name;
+            document.getElementById('remove-profile-modal').classList.add('active');
+        }
+
+        function closeRemoveProfileModal() {
+            profileToRemoveIndex = null;
+            document.getElementById('remove-profile-modal').classList.remove('active');
+        }
+
+        function confirmRemoveProfile() {
+            if (profileToRemoveIndex !== null) {
+                profilesData.splice(profileToRemoveIndex, 1);
+                saveData();
+                closeRemoveProfileModal();
+                renderProfiles();
+            }
+        }
+
+        function populateRentModalProfilesDropdown() {
+            const selectEl = document.getElementById('select-profile-option');
+            selectEl.innerHTML = '<option value="">-- Choose Existing Profile --</option>';
+
+            profilesData.forEach((profile, index) => {
+                const opt = document.createElement('option');
+                opt.value = index;
+                opt.innerText = `${profile.name} (${profile.resId})`;
+                selectEl.appendChild(opt);
+            });
+        }
+
+        function autoFillRentalProfile(profileIndex) {
+            if (profileIndex === '') return;
+            const p = profilesData[profileIndex];
+            if (p) {
+                document.getElementById('fullname').value = p.name;
+                document.getElementById('resId').value = p.resId;
+                document.getElementById('phone').value = p.phone;
+                document.getElementById('email').value = p.email;
+            }
+        }
+
+        /* --- RENTAL HISTORY SCREEN RENDERER --- */
+        function renderHistory() {
+            const container = document.getElementById('history-grid-container');
+            if (!container) return;
+            container.innerHTML = '';
+
+            let allRentals = [];
+
+            Object.keys(rentalsData).forEach(bikeId => {
+                const r = rentalsData[bikeId];
+                const bikeObj = bikesData.find(b => b.id === bikeId);
+                const model = bikeObj ? bikeObj.model : 'DUTTOS';
+                const monthlyVal = parseCurrencyValue(r.monthlyPrice);
+                const calc = calculateExactRentalDetails(r.startDate, r.endDate, monthlyVal);
+
+                allRentals.push({
+                    status: 'Active',
+                    bikeId: bikeId,
+                    model: model,
+                    customerName: r.fullname,
+                    resId: r.resId,
+                    phone: r.phone,
+                    email: r.email,
+                    period: `${r.startDate} to ${r.endDate}`,
+                    duration: calc.durationText,
+                    monthlyPrice: r.monthlyPrice,
+                    deposit: r.deposit,
+                    revenue: formatCurrency(calc.exactRevenue > 0 ? calc.exactRevenue : monthlyVal),
+                    contractFile: r.contractFile,
+                    contractFileName: r.contractFileName
+                });
+            });
+
+            completedRentals.forEach(past => {
+                allRentals.push({
+                    status: 'Completed',
+                    bikeId: past.bikeId,
+                    model: past.model,
+                    customerName: past.customerName,
+                    resId: past.resId || 'N/A',
+                    phone: past.phone || 'N/A',
+                    email: past.email || 'N/A',
+                    period: past.rentPeriod,
+                    duration: past.durationText,
+                    monthlyPrice: past.monthlyRentText,
+                    deposit: past.depositText,
+                    revenue: formatCurrency(past.earnedRevenue),
+                    contractFile: past.contractFile,
+                    contractFileName: past.contractFileName
+                });
+            });
+
+            if (allRentals.length === 0) {
+                container.innerHTML = `
+                    <div style="grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--text-secondary);">
+                        <p style="font-size: 15px; font-weight: 500;">No rental history records found.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            allRentals.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'bike-card';
+
+                const profile = profilesData.find(p => p.resId === item.resId || p.name === item.customerName);
+                const address = profile && profile.address ? profile.address : 'N/A';
+                const taxNumber = profile && profile.taxNumber ? profile.taxNumber : 'N/A';
+                const bankAccount = profile && profile.bankAccount ? profile.bankAccount : 'N/A';
+
+                const contractHtml = item.contractFile
+                    ? `<p><strong>Contract:</strong> <a href="${item.contractFile}" target="_blank" download="${item.contractFileName || 'contract'}">${item.contractFileName || 'View / Download Contract'}</a></p>`
+                    : `<p><strong>Contract:</strong> Not uploaded</p>`;
+
+                const statusBadgeClass = item.status === 'Active' ? 'status-pill rented' : 'status-pill completed';
+
+                card.innerHTML = `
+                    <div class="card-header">
+                        <div>
+                            <div class="bike-id">${item.bikeId}</div>
+                            <div class="bike-model">${item.model}</div>
+                        </div>
+                        <span class="${statusBadgeClass}">${item.status}</span>
+                    </div>
+                    <div class="bike-details">
+                        <p><strong>Customer:</strong> ${item.customerName}</p>
+                        <p><strong>Res. ID / Passport:</strong> ${item.resId}</p>
+                        <p><strong>Phone:</strong> ${item.phone}</p>
+                        <p><strong>Email:</strong> ${item.email}</p>
+                        <p><strong>Address:</strong> ${address}</p>
+                        <p><strong>Tax Number:</strong> ${taxNumber}</p>
+                        <p><strong>Bank Account:</strong> ${bankAccount}</p>
+                        <p><strong>Renting Period:</strong> ${item.period}</p>
+                        <p><strong>Duration:</strong> ${item.duration}</p>
+                        <p><strong>Monthly Rent:</strong> ${item.monthlyPrice}</p>
+                        <p><strong>Deposit:</strong> ${item.deposit}</p>
+                        <p><strong>Revenue:</strong> ${item.revenue}</p>
+                        ${contractHtml}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        /* --- REVENUE & FINANCIAL DASHBOARD --- */
+        function renderRevenueDashboard() {
+            const tbody = document.getElementById('revenue-table-body');
+            tbody.innerHTML = '';
+
+            const completedTbody = document.getElementById('completed-rentals-table-body');
+            if (completedTbody) completedTbody.innerHTML = '';
+
+            const bikePurchasesTbody = document.getElementById('bike-purchases-table-body');
+            if (bikePurchasesTbody) bikePurchasesTbody.innerHTML = '';
+
+            let activeRentalsCount = 0;
+            let activeExpectedRevenueSum = 0;
+            let totalDeposits = 0;
+
+            let totalBikePurchaseCost = 0;
+            if (bikePurchasesTbody) {
+                if (bikesData.length === 0) {
+                    bikePurchasesTbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--text-secondary); padding: 16px;">No bikes in inventory.</td></tr>`;
+                } else {
+                    bikesData.forEach(b => {
+                        const priceVal = parseCurrencyValue(b.buyingPrice);
+                        totalBikePurchaseCost += priceVal;
+
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td><strong>${b.id}</strong></td>
+                            <td>${b.model}</td>
+                            <td>${b.buyingDate || '--/--/----'}</td>
+                            <td style="color: var(--danger); font-weight: 700;">-${b.buyingPrice ? formatCurrency(priceVal) : 'N/A'}</td>
+                            <td style="text-align: center;"><button class="btn-remove-row" onclick="deleteBikePurchaseRow('${b.id}')" title="Remove Bike">✕</button></td>
+                        `;
+                        bikePurchasesTbody.appendChild(tr);
+                    });
+                }
+            }
+
+            const sortedBikes = [...bikesData].sort((a, b) => {
+                const isRentedA = !!rentalsData[a.id];
+                const isRentedB = !!rentalsData[b.id];
+                if (isRentedA === isRentedB) {
+                    return a.id.localeCompare(b.id);
+                }
+                return isRentedA ? -1 : 1;
+            });
+
+            sortedBikes.forEach(bike => {
+                const bikeId = bike.id;
+                const model = bike.model;
+
+                const isRented = !!rentalsData[bikeId];
+                const isMaint = !!maintenanceRecords[bikeId];
+
+                let rentPeriod = 'Not Rented';
+                let durationText = '—';
+                let monthlyRentText = '—';
+                let expectedRevenueText = '—';
+                let depositText = '—';
+
+                let statusLabel = 'Available';
+                let statusClass = 'available';
+
+                if (isRented && isMaint) {
+                    statusLabel = 'Rented (In Maint)';
+                    statusClass = 'rented';
+                } else if (isRented) {
+                    statusLabel = 'Rented';
+                    statusClass = 'rented';
+                } else if (isMaint) {
+                    statusLabel = 'Maintenance';
+                    statusClass = 'maintenance';
+                }
+
+                if (isRented) {
+                    activeRentalsCount++;
+                    const r = rentalsData[bikeId];
+
+                    monthlyRentText = r.monthlyPrice;
+                    depositText = r.deposit;
+                    rentPeriod = `${r.startDate} to ${r.endDate}`;
+
+                    const monthlyVal = parseCurrencyValue(r.monthlyPrice);
+                    const rentalCalc = calculateExactRentalDetails(r.startDate, r.endDate, monthlyVal);
+                    durationText = rentalCalc.durationText;
+
+                    if (rentalCalc.months > 0) {
+                        activeExpectedRevenueSum += rentalCalc.exactRevenue;
+                        expectedRevenueText = formatCurrency(rentalCalc.exactRevenue);
+                    }
+
+                    totalDeposits += parseCurrencyValue(r.deposit);
+                } else {
+                    monthlyRentText = bike.rent;
+                    depositText = bike.deposit;
+                }
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong>${bikeId}</strong></td>
+                    <td>${model}</td>
+                    <td><span class="status-pill ${statusClass}">${statusLabel}</span></td>
+                    <td>${rentPeriod}</td>
+                    <td>${durationText}</td>
+                    <td>${monthlyRentText}</td>
+                    <td class="${isRented ? 'expected-rev-cell' : ''}">${expectedRevenueText}</td>
+                    <td>${depositText}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            let completedRevenueTotal = 0;
+
+            if (completedTbody) {
+                if (completedRentals.length === 0) {
+                    completedTbody.innerHTML = `<tr><td colspan="9" style="text-align: center; color: var(--text-secondary); padding: 16px;">No completed rentals recorded yet.</td></tr>`;
+                } else {
+                    completedRentals.forEach((pastRent, index) => {
+                        completedRevenueTotal += pastRent.earnedRevenue;
+
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td><strong>${pastRent.bikeId}</strong></td>
+                            <td>${pastRent.model}</td>
+                            <td>${pastRent.customerName}</td>
+                            <td>${pastRent.rentPeriod}</td>
+                            <td>${pastRent.durationText}</td>
+                            <td>${pastRent.monthlyRentText}</td>
+                            <td style="color: #16a34a; font-weight: 700;">+${formatCurrency(pastRent.earnedRevenue)}</td>
+                            <td>${pastRent.depositText} (Returned)</td>
+                            <td style="text-align: center;"><button class="btn-remove-row" onclick="deleteCompletedRentalRow(${index})" title="Remove Row">✕</button></td>
+                        `;
+                        completedTbody.appendChild(tr);
+                    });
+                }
+            }
+
+            const grossRevenue = activeExpectedRevenueSum + completedRevenueTotal;
+
+            const maintTbody = document.getElementById('maintenance-table-body');
+            maintTbody.innerHTML = '';
+            let totalMaintCost = 0;
+
+            const allMaintRecords = [];
+
+            Object.keys(maintenanceRecords).forEach(bikeId => {
+                const rec = maintenanceRecords[bikeId];
+                allMaintRecords.push({
+                    bikeId: bikeId,
+                    issue: rec.issue,
+                    date: rec.date,
+                    status: 'Active Maintenance',
+                    statusClass: 'maintenance',
+                    costVal: parseCurrencyValue(rec.cost)
+                });
+            });
+
+            completedMaintenance.forEach(rec => {
+                allMaintRecords.push({
+                    bikeId: rec.bikeId,
+                    issue: rec.issue,
+                    date: rec.date,
+                    status: 'Completed',
+                    statusClass: 'completed',
+                    costVal: rec.costVal
+                });
+            });
+
+            if (allMaintRecords.length === 0) {
+                maintTbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-secondary); padding: 16px;">No maintenance expenses recorded.</td></tr>`;
+            } else {
+                allMaintRecords.forEach((m, index) => {
+                    totalMaintCost += m.costVal;
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td><strong>${m.bikeId}</strong></td>
+                        <td>${m.issue}</td>
+                        <td>${m.date}</td>
+                        <td><span class="status-pill ${m.statusClass}">${m.status}</span></td>
+                        <td style="color: var(--danger); font-weight: 700;">-${formatCurrency(m.costVal)}</td>
+                        <td style="text-align: center;"><button class="btn-remove-row" onclick="deleteMaintenanceRow(${index})" title="Remove Row">✕</button></td>
+                    `;
+                    maintTbody.appendChild(tr);
+                });
+            }
+
+            const totalCosts = totalBikePurchaseCost + totalMaintCost;
+            const netRevenue = grossRevenue - totalCosts;
+
+            const netRevenueMetric = document.getElementById('metric-net-revenue');
+            if (netRevenueMetric) {
+                if (netRevenue < 0) {
+                    netRevenueMetric.style.color = 'var(--danger)';
+                } else {
+                    netRevenueMetric.style.color = 'var(--success-text)';
+                }
+            }
+
+            document.getElementById('metric-active-rentals').innerText = activeRentalsCount;
+            document.getElementById('metric-total-expected-revenue').innerText = formatCurrency(grossRevenue);
+            document.getElementById('metric-total-purchase-cost').innerText = formatCurrency(totalBikePurchaseCost);
+            document.getElementById('metric-revenue-maint-cost').innerText = formatCurrency(totalMaintCost);
+            document.getElementById('metric-net-revenue').innerText = formatCurrency(netRevenue);
+            document.getElementById('metric-total-deposits').innerText = formatCurrency(totalDeposits);
+        }
+
+        /* --- NAVIGATION & MODALS --- */
+        function navigateTo(screenId) {
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+            document.getElementById(screenId).classList.add('active');
+            
+            if (screenId === 'screen-bikes') {
+                renderBikes();
+            } else if (screenId === 'screen-profiles') {
+                renderProfiles();
+            } else if (screenId === 'screen-maintenance') {
+                renderMaintenanceDashboard();
+            } else if (screenId === 'screen-revenue') {
+                renderRevenueDashboard();
+            } else if (screenId === 'screen-history') {
+                renderHistory();
+            } else if (screenId === 'screen-money') {
+                renderMoneyTrackingDashboard();
+            } else if (screenId === 'screen-invoices') {
+                renderInvoicesScreen();
+            }
+        }
+
+        function openRentModal(bikeId) {
+            selectedBikeId = bikeId;
+            document.getElementById('modal-bike-id').innerText = bikeId;
+            
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('start-date').value = today;
+
+            populateRentModalProfilesDropdown();
+            document.getElementById('rent-modal').classList.add('active');
+        }
+
+        function closeRentModal() {
+            document.getElementById('rent-modal').classList.remove('active');
+            document.getElementById('rent-form').reset();
+            document.getElementById('monthlyPrice').value = "40,000";
+            document.getElementById('deposit').value = "20,000";
+        }
+
+        function submitRental(event) {
+            event.preventDefault();
+
+            const fullname = document.getElementById('fullname').value.trim();
+            const resId = document.getElementById('resId').value.trim();
+            const phone = document.getElementById('phone').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const startDate = document.getElementById('start-date').value;
+            const endDate = document.getElementById('end-date').value;
+            const monthlyPrice = document.getElementById('monthlyPrice').value;
+            const deposit = document.getElementById('deposit').value;
+            const contractInput = document.getElementById('rent-contract-file');
+
+            const existingProfile = profilesData.find(p => p.resId === resId);
+            if (!existingProfile) {
+                profilesData.push({ name: fullname, resId, phone, email, address: '', taxNumber: '', bankAccount: '' });
+            }
+
+            const processRentalSave = (contractUrl = '', contractFileName = '') => {
+                rentalsData[selectedBikeId] = {
+                    fullname,
+                    resId,
+                    phone,
+                    email,
+                    startDate,
+                    endDate,
+                    monthlyPrice,
+                    deposit,
+                    contractFile: contractUrl,
+                    contractFileName: contractFileName
+                };
+
+                updateBikeCardUI(selectedBikeId);
+                saveData();
+                closeRentModal();
+                sortBikeCards();
+            };
+
+            if (contractInput.files && contractInput.files[0]) {
+                const file = contractInput.files[0];
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    processRentalSave(e.target.result, file.name);
+                };
+                reader.readAsDataURL(file);
+            } else {
+                processRentalSave('', '');
+            }
+        }
+
+        function submitNewBike(event) {
+            event.preventDefault();
+
+            const bikeId = document.getElementById('add-bike-id').value.trim();
+            const model = document.getElementById('add-bike-model').value.trim();
+            const buyingPrice = document.getElementById('add-bike-buying-price').value.trim();
+            const rent = document.getElementById('add-bike-rent').value.trim();
+            const deposit = document.getElementById('add-bike-deposit').value.trim();
+            const mileage = document.getElementById('add-bike-mileage').value.trim();
+            const buyingDate = document.getElementById('add-bike-date').value || '--/--/----';
+            const pictureInput = document.getElementById('add-bike-picture');
+
+            if (bikesData.some(b => b.id === bikeId)) {
+                alert('A bike with this ID already exists!');
+                return;
+            }
+
+            const processSave = (pictureUrl = '') => {
+                bikesData.push({ id: bikeId, model, rent, deposit, mileage, buyingPrice, buyingDate, picture: pictureUrl });
+
+                document.getElementById('add-bike-form').reset();
+                document.getElementById('add-bike-rent').value = '40,000';
+                document.getElementById('add-bike-deposit').value = '20,000';
+
+                renderBikes();
+                saveData();
+                navigateTo('screen-bikes');
+            };
+
+            if (pictureInput.files && pictureInput.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    processSave(e.target.result);
+                };
+                reader.readAsDataURL(pictureInput.files[0]);
+            } else {
+                processSave('');
+            }
+        }
+
+        function openRemoveModal(bikeId) {
+            bikeToRemove = bikeId;
+            document.getElementById('remove-bike-id').innerText = bikeId;
+            document.getElementById('remove-modal').classList.add('active');
+        }
+
+        function closeRemoveModal() {
+            bikeToRemove = null;
+            document.getElementById('remove-modal').classList.remove('active');
+        }
+
+        function confirmRemoveBike() {
+            if (bikeToRemove) {
+                bikesData = bikesData.filter(b => b.id !== bikeToRemove);
+                delete rentalsData[bikeToRemove];
+                delete maintenanceRecords[bikeToRemove];
+
+                saveData();
+                closeRemoveModal();
+                renderBikes();
+                renderRevenueDashboard();
+            }
+        }
+
+        window.onload = function() {
+            loadData();
+            renderBikes();
+            renderRevenueDashboard();
+        };
+    </script>
+</body>
+</html>
